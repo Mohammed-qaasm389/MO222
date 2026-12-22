@@ -110,6 +110,7 @@ export default function Invoices({ userId }) {
           onClick={() => setPage(page + 1)}>
           التالي
         </button>
+        <p></p>
       </div>
     </>
   );
