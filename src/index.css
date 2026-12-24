@@ -1,6 +1,10 @@
+@import url("https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap");
 @import "tailwindcss";
 
-/* بنغيّر قيم الألوان نفسها، فكل الصفحات بتتحول للفاتح */
+/* =====================================
+   THEME - LIGHT BLUE
+===================================== */
+
 @theme {
   --color-slate-950: #f0f1f6;
   --color-slate-900: #ffffff;
@@ -10,38 +14,74 @@
   --color-slate-500: #7b8290;
   --color-slate-400: #4b5563;
   --color-slate-100: #222831;
+
   --color-amber-400: #466bb0;
   --color-amber-300: #5a80c4;
+
   --color-red-300: #b91c1c;
   --color-red-400: #dc2626;
+
   --color-green-400: #15803d;
+
+  --font-sans: "Tajawal", sans-serif;
 }
 
 :root {
   color-scheme: light;
 }
 
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   @apply bg-slate-950 text-slate-100;
-  font-family: Cairo, sans-serif;
+  font-family: var(--font-sans);
+  margin: 0;
+  min-width: 320px;
+  overflow-x: hidden;
 }
+
+/* =====================================
+   COMPONENTS
+===================================== */
 
 @layer components {
   .input {
     @apply h-11 w-full rounded-lg px-3 outline-none;
   }
+
   .btn {
     @apply cursor-pointer rounded-lg bg-amber-400 px-4 py-2 font-bold text-white disabled:opacity-50;
+    transition: 0.25s ease;
   }
+
+  .btn:hover {
+    background: #5a80c4;
+  }
+
   .btn-2 {
-    @apply cursor-pointer rounded-md border-2 border-slate-600 bg-[#e6fcfd] px-4 py-2 font-bold text-[#4f5fd9] hover:bg-white hover:text-black disabled:opacity-40;
+    @apply cursor-pointer rounded-md border-2 border-slate-600 bg-[#e6fcfd] px-4 py-2 font-bold text-[#4f5fd9] transition duration-300 ease-out hover:bg-white hover:text-black disabled:opacity-40;
   }
+
+  .btn-2:active {
+    transform: translateY(1px);
+  }
+
   .card {
     @apply rounded-lg border border-slate-800 bg-white p-4;
+    box-shadow: 0 3px 12px rgba(34, 40, 49, 0.04);
   }
 }
 
-/* الحقول الكريمية مثل الصورة */
+/* =====================================
+   INPUTS
+===================================== */
+
 input:not([type="checkbox"]):not([type="file"]),
 select,
 textarea {
@@ -49,46 +89,67 @@ textarea {
   color: #111;
   border: 2px solid #9f9fa2;
   border-radius: 8px;
+  font-family: inherit;
+  max-width: 100%;
 }
+
 input:not([type="checkbox"]):focus,
 select:focus,
 textarea:focus {
-  border: 2px solid;
-  border-color: #466bb0;
+  border: 2px solid #466bb0;
   box-shadow: 0 0 0 3px rgba(208, 225, 255, 0.844);
+  outline: none;
 }
 
-/* عناوين الأقسام مثل رأس الجدول */
+/* =====================================
+   SECTION HEADINGS
+===================================== */
+
 section > h2 {
   background: #466bb0;
   color: #fff;
   padding: 8px 14px;
   border-radius: 9px;
+  font-weight: 700;
 }
 
-@media print {
-  @page {
-    size: A4;
-    margin: 14mm;
-  }
-  body {
-    background: #fff;
-    color: #000;
-  }
-  .no-print {
-    display: none !important;
-  }
+/* =====================================
+   TABLES
+===================================== */
+
+table {
+  border-collapse: collapse;
+  width: 100%;
 }
+
+th {
+  background: #466bb0;
+  color: white;
+  padding: 10px;
+}
+
+td {
+  padding: 9px;
+  border-bottom: 1px solid #d5dae2;
+}
+
+/* =====================================
+   WAVE ANIMATION
+===================================== */
+
 .wave {
   animation: wave-move linear infinite;
 }
+
 .wave-1 {
   animation-duration: 18s;
 }
+
 .wave-2 {
   animation-duration: 12s;
   animation-direction: reverse;
 }
+
 .wave-3 {
   animation-duration: 8s;
 }
@@ -102,8 +163,625 @@ section > h2 {
   }
 }
 
+/* =====================================
+   TOAST NOTIFICATIONS
+===================================== */
+
+.toast-lux {
+  --toastify-font-family: var(--font-sans);
+  --toastify-toast-width: 360px;
+  --toastify-icon-color-success: #7fb0ff;
+  --toastify-icon-color-error: #ff8a8a;
+  --toastify-color-progress-success: linear-gradient(to left, #00eaff, #466bb0);
+  --toastify-color-progress-error: linear-gradient(to left, #ff8a8a, #b91c1c);
+}
+
+.toast-lux .Toastify__toast {
+  background: linear-gradient(135deg, #16213a, #243b6b);
+  color: #fff;
+  font-weight: 700;
+  border: 1px solid rgba(127, 176, 255, 0.35);
+  border-radius: 8px;
+  padding: 16px 18px;
+  box-shadow: 0 18px 40px rgba(22, 33, 58, 0.35);
+}
+
+.toast-lux .Toastify__close-button {
+  color: #fff;
+  opacity: 0.6;
+}
+
+.toast-lux .Toastify__close-button:hover {
+  opacity: 1;
+}
+
+.toast-lux .Toastify__toast.toast-field {
+  --toastify-icon-color-warning: #466bb0;
+  --toastify-color-progress-warning: linear-gradient(to left, #00eaff, #466bb0);
+  background: #fff;
+  color: #222831;
+  border: 1px solid #c9d8f5;
+  border-inline-start: 6px solid #466bb0;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(70, 107, 176, 0.25);
+}
+
+.toast-lux .toast-field .Toastify__close-button {
+  color: #466bb0;
+}
+
+/* =====================================
+   MOBILE RESPONSIVE
+   نفس تصميم الكمبيوتر
+===================================== */
+
+@media (max-width: 639px) {
+  body {
+    background: #f0f1f6;
+    color: #222831;
+    overflow-x: hidden;
+  }
+
+  /* MAIN CONTAINER */
+
+  main,
+  .container {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+
+  /* NAVBAR */
+
+  nav.no-print {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    width: 100%;
+    padding: 10px;
+
+    background: #fff;
+    border: 1px solid #c9d8f5;
+    border-radius: 12px;
+
+    box-shadow: 0 5px 15px rgba(70, 107, 176, 0.1);
+  }
+
+  nav.no-print a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 40px;
+    padding: 8px 12px;
+
+    border: 1px solid #e3e9f7;
+    border-radius: 8px;
+
+    background: #f0f1f6;
+    color: #466bb0;
+
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+
+    text-decoration: none;
+  }
+
+  nav.no-print a.active {
+    background: #466bb0;
+    color: #fff;
+    border-color: #466bb0;
+  }
+
+  nav.no-print button {
+    min-height: 40px;
+    padding: 8px 12px;
+    margin: 0;
+
+    border: 1px solid #f1dada;
+    border-radius: 8px;
+
+    background: #fff;
+    color: #dc2626;
+
+    font-family: inherit;
+    font-weight: 700;
+  }
+
+  /* CARDS */
+
+  .card {
+    width: 100%;
+    max-width: 100%;
+    padding: 14px;
+
+    background: #fff;
+    border: 1px solid #d5dae2;
+    border-radius: 10px;
+
+    box-shadow: 0 3px 10px rgba(34, 40, 49, 0.04);
+  }
+
+  /* INPUTS */
+
+  input:not([type="checkbox"]):not([type="file"]),
+  select,
+  textarea {
+    width: 100%;
+    max-width: 100%;
+    min-height: 42px;
+
+    font-family: inherit;
+    font-size: 16px;
+
+    box-sizing: border-box;
+  }
+
+  /* BUTTONS */
+
+  .btn,
+  .btn-2 {
+    min-height: 42px;
+    max-width: 100%;
+    font-size: 14px;
+  }
+
+  /* SECTION TITLES */
+
+  section {
+    margin-bottom: 16px;
+    min-width: 0;
+  }
+
+  section > h2 {
+    padding: 10px 12px;
+    font-size: 17px;
+    border-radius: 8px;
+  }
+
+  /* TABLE RESPONSIVENESS */
+
+  .table-container,
+  .overflow-x-auto {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    font-size: 13px;
+  }
+
+  th,
+  td {
+    padding: 8px;
+    white-space: nowrap;
+  }
+
+  /* GRID AND FLEX */
+
+  .grid {
+    min-width: 0;
+  }
+
+  .flex {
+    min-width: 0;
+  }
+
+  /* IMAGES */
+
+  img,
+  svg {
+    max-width: 100%;
+  }
+
+  /* SPACING */
+
+  .card + .card {
+    margin-top: 12px;
+  }
+
+  /* TEXT */
+
+  h1 {
+    font-size: 23px;
+  }
+
+  h2 {
+    font-size: 19px;
+  }
+
+  p {
+    line-height: 1.7;
+  }
+}
+
+/* =====================================
+   VERY SMALL SCREENS
+===================================== */
+
+@media (max-width: 380px) {
+  nav.no-print {
+    gap: 5px;
+    padding: 7px;
+  }
+
+  nav.no-print a {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+
+  .card {
+    padding: 10px;
+  }
+
+  section > h2 {
+    font-size: 15px;
+  }
+}
+
+/* =====================================
+   PRINT A4
+===================================== */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
 @media (prefers-reduced-motion: reduce) {
   .wave {
     animation: none;
   }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+
+/* =====================================
+   MOBILE TOAST - SMALL & ELEGANT
+===================================== */
+
+@media (max-width: 639px) {
+  .toast-lux {
+    --toastify-toast-width: 280px;
+  }
+
+  .toast-lux .Toastify__toast {
+    width: calc(100% - 30px);
+    max-width: 280px;
+    min-height: 48px;
+
+    margin: 8px auto;
+    padding: 10px 12px;
+
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+
+    box-shadow: 0 8px 20px rgba(22, 33, 58, 0.2);
+  }
+
+  .toast-lux .Toastify__toast-body {
+    padding: 2px 4px;
+    margin: 0;
+    font-size: 13px;
+    gap: 8px;
+  }
+
+  .toast-lux .Toastify__toast-icon {
+    width: 18px;
+    margin-inline-end: 5px;
+  }
+
+  .toast-lux .Toastify__close-button {
+    width: 18px;
+    font-size: 14px;
+  }
+
+  .toast-lux .Toastify__progress-bar {
+    height: 3px;
+  }
+
+  .toast-lux .Toastify__toast.toast-field {
+    min-height: 44px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+
+  .toast-lux .toast-field .Toastify__toast-body {
+    font-size: 12px;
+  }
+}
+
+/* =====================================
+   FIX DATE INPUT ON MOBILE
+===================================== */
+
+input[type="date"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 8px 10px;
+
+  box-sizing: border-box;
+  font-family: "Tajawal", sans-serif;
+  font-size: 14px;
+
+  border: 2px solid #9f9fa2;
+  border-radius: 8px;
+  background-color: #fefeee;
+  color: #222831;
+
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* الجوال */
+@media (max-width: 639px) {
+  input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 44px;
+
+    padding-inline: 8px;
+    font-size: 14px;
+
+    overflow: hidden;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: start;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    margin: 0;
+    padding: 2px;
+    cursor: pointer;
+  }
+
+  /* منع خروج الحقول من الأعمدة */
+  form .grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  form .grid input,
+  form .grid select {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+html:has(main.fixed.inset-0),
+body:has(main.fixed.inset-0) {
+  overflow: hidden !important;
+  height: 100%;
+}
+
+main.fixed.inset-0 {
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  overscroll-behavior: none;
+}
+
+/* =====================================
+   LOGIN CARD - PERFECT CENTER
+===================================== */
+
+body:has(main.fixed.inset-0) {
+  overflow: hidden !important;
+}
+
+main.fixed.inset-0 {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 16px;
+  overflow: hidden;
+}
+
+main.fixed.inset-0 > div {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 576px;
+  margin: 0 auto;
+}
+
+main.fixed.inset-0 form {
+  width: 100%;
+  margin: 0;
+}
+
+/* الشاشات القصيرة */
+@media (max-height: 600px) {
+  main.fixed.inset-0 {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  main.fixed.inset-0 form {
+    padding: 16px;
+    gap: 12px;
+  }
+}
+/* =====================================
+   MOBILE HEADER - RESPONSIVE MENU
+===================================== */
+
+@media (max-width: 639px) {
+  nav.no-print {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    padding: 10px;
+    gap: 8px;
+  }
+
+  nav.no-print a {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    font-size: 15px;
+    border-radius: 9px;
+  }
+
+  nav.no-print button {
+    width: 100%;
+  }
+}
+/* =====================================
+   APPLE STYLE MENU
+===================================== */
+
+@media (max-width: 639px) {
+  header.no-print {
+    position: relative;
+    z-index: 40;
+    display: block;
+  }
+
+  header.no-print img {
+    max-height: 48px;
+    width: auto;
+  }
+
+  #mobile-menu {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* =====================================
+   HEADER - LARGE LOGO
+===================================== */
+
+header.no-print img {
+  height: 64px !important;
+  max-height: 64px !important;
+  width: auto;
+  max-width: 240px;
+  object-fit: contain;
+}
+
+@media (min-width: 1024px) {
+  header.no-print {
+    padding: 16px 22px;
+  }
+
+  header.no-print img {
+    height: 76px !important;
+    max-height: 76px !important;
+    max-width: 280px;
+  }
+}
+
+/* =====================================
+   MOBILE HEADER
+===================================== */
+
+@media (max-width: 639px) {
+  header.no-print {
+    width: 100%;
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  header.no-print img {
+    height: 64px !important;
+    max-height: 64px !important;
+    max-width: 220px;
+  }
+
+  header.no-print button {
+    flex-shrink: 0;
+  }
+
+  #mobile-menu {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* =====================================
+   ORIGINAL BLUE HOVER
+===================================== */
+
+.btn {
+  transition: all 0.25s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #5a80c4;
+}
+
+.btn-2 {
+  transition: all 0.3s ease-out;
+}
+
+.btn-2:hover:not(:disabled) {
+  background: #fff;
+  color: #000;
+}
+
+/* =====================================
+   NAVIGATION HOVER
+===================================== */
+
+header.no-print a {
+  transition: all 0.3s ease;
+}
+
+header.no-print a:hover {
+  transform: translateY(-2px);
+}
+
+/* =====================================
+   MOBILE MENU COLORS
+===================================== */
+
+#mobile-menu a {
+  transition: all 0.3s ease;
+}
+
+#mobile-menu a:active {
+  transform: scale(0.98);
 }

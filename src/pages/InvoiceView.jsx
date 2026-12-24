@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import ShareButtons, { isMobile } from "../components/ShareButtons";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getInvoice } from "../services/invoiceService";
@@ -9,7 +10,7 @@ import { ErrorBox, Loading } from "../ui";
 
 // عدّل الاسم والعنوان الإنجليزي هنا
 const EN_NAME = "Al-Jameel Company";
-const EN_ADDRESS = ["Shuwaikh"];
+const EN_ADDRESS = ["Shuwaikh Industrial, Block 1 ,Street 12"];
 
 const amount = (fils) => formatFils(fils).replace(" د.ك", "");
 
@@ -99,6 +100,7 @@ function inWords(fils) {
 export default function InvoiceView({ userId }) {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
+  const articleRef = useRef(null);
   const invoice = useQuery({
     queryKey: queryKeys.invoice(userId, id),
     queryFn: () => getInvoice(id),
@@ -111,7 +113,7 @@ export default function InvoiceView({ userId }) {
   });
   const i = invoice.data;
   const s = shop.data;
-  const autoPrint = params.get("print") === "1" && !!i && !!s;
+  const autoPrint = !isMobile && params.get("print") === "1" && !!i && !!s;
 
   useEffect(() => {
     if (!autoPrint) return;
@@ -144,16 +146,25 @@ export default function InvoiceView({ userId }) {
 
   return (
     <>
-      <div className="no-print mb-3 flex gap-2">
-        <button className="btn" onClick={() => window.print()}>
-          طباعة
-        </button>
+      <div className="no-print mb-3 flex flex-wrap gap-2">
+        {!isMobile && (
+          <button className="btn" onClick={() => window.print()}>
+            طباعة
+          </button>
+        )}
+        <ShareButtons
+          targetRef={articleRef}
+          invoice={i}
+          shopName={s.shop_name}
+        />
         <Link className="btn-2" to={`/edit/${i.id}`}>
           تعديل
         </Link>
       </div>
 
-      <article className="bg-white p-6 text-sm text-black print:p-0">
+      <article
+        ref={articleRef}
+        className="bg-white p-6 text-sm text-black print:p-0">
         <header className="grid grid-cols-3 items-start gap-3 font-bold">
           <div className="space-y-6">
             <h1 className="text-lg">{s.shop_name}</h1>
