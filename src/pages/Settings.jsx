@@ -22,7 +22,7 @@ export default function Settings({ userId }) {
   })
   if (settings.error) return <ErrorBox error={settings.error} retry={settings.refetch} />
   if (settings.isPending) return <Loading />
-  const run = (input) => confirm('سيتم استبدال بيانات المحل وإضافة الفواتير غير الموجودة. متابعة؟') && importing.mutate(input)
+  const run = (input) => confirm('سيتم تحديث بيانات المحل من الملف، وإضافة الفواتير والمصروفات غير الموجودة فقط دون حذف أو تكرار. متابعة؟') && importing.mutate(input)
   return (
     <div className="space-y-4">
       <ShopForm key={settings.data.updated_at ?? 'new'} userId={userId} data={settings.data} />
@@ -33,7 +33,7 @@ export default function Settings({ userId }) {
           <input className="input" type="file" accept=".json" disabled={importing.isPending} onChange={(e) => { const file = e.target.files[0]; if (file) run({ file }); e.target.value = '' }} />
         </label>
         {local.data?.status === 'ready' && <button className="btn-2" disabled={importing.isPending} onClick={() => run({ data: local.data.data })}>استيراد الفواتير المحفوظة في المتصفح</button>}
-        {importing.data && <p className="text-green-400">أضيفت {importing.data.inserted} فاتورة، وتم تخطي {importing.data.skipped}.</p>}
+        {importing.data && <p className="text-green-400">أضيفت {importing.data.inserted} فاتورة و{importing.data.expenses_inserted} مصروف، وتم تخطي {importing.data.skipped} فاتورة و{importing.data.expenses_skipped} مصروف.</p>}
         <ErrorBox error={exporting.error || importing.error} />
       </section>
     </div>

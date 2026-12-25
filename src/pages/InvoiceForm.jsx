@@ -8,6 +8,7 @@ import {
   getInvoice,
   listInvoices,
   saveInvoice,
+  suggestItems,
 } from "../services/invoiceService";
 import { getSettings } from "../services/settingsService";
 import { queryKeys } from "../lib/queryKeys";
@@ -27,48 +28,24 @@ const emptyItem = () => ({
   description: "",
   quantity: "1",
   price: "",
+  cost: "",
 });
 
 // يحوّل الأرقام العربية إلى إنجليزية حتى تُحسب صح
 const toEnglishDigits = (value) =>
   value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g, ".");
 
-// تمنع كتابة أي شي غير المطلوب في الحقل
+// تمنع كتابة أي شي غير المطلوب في الحقل (3 خانات عشرية كحد أقصى)
 const onlyPhone = (v) => toEnglishDigits(v).replace(/(?!^\+)\D/g, "");
-const onlyDecimal = (v) =>
-  toEnglishDigits(v)
+const onlyDecimal = (v) => {
+  const clean = toEnglishDigits(v)
     .replace(/[^\d.]/g, "")
     .replace(/(\..*)\./g, "$1");
+  const [whole, fraction] = clean.split(".");
+  return fraction === undefined ? clean : `${whole}.${fraction.slice(0, 3)}`;
+};
 const onlyLetters = (v) => v.replace(/[^\p{L}\p{M}\s]/gu, "");
 const hasLetter = (v) => /\p{L}/u.test(v);
-
-// الأصناف المحفوظة على هذا الجهاز
-const productsKey = (userId) => `products:${userId}`;
-
-function loadProducts(userId) {
-  try {
-    const list = JSON.parse(localStorage.getItem(productsKey(userId)));
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
-
-function rememberProducts(userId, items) {
-  const map = new Map(loadProducts(userId).map((p) => [p.name, p]));
-  items.forEach((i) => {
-    const name = i.description.trim();
-    map.set(name, { name, price: milliToInput(i.unit_price_fils) });
-  });
-  try {
-    localStorage.setItem(
-      productsKey(userId),
-      JSON.stringify([...map.values()]),
-    );
-  } catch {
-    // حفظ الأصناف اختياري
-  }
-}
 
 export default function InvoiceForm({ userId }) {
   const { id } = useParams();
@@ -117,9 +94,18 @@ function Section({ title, children }) {
   );
 }
 
-// حقل مع قائمة اقتراحات تحته
-function Suggest({ options, onPick, onFocus, onBlur, ...p }) {
+// حقل مع قائمة اقتراحات تحته (حالة تحميل / خطأ / فراغ / نتائج)
+function Suggest({
+  options,
+  onPick,
+  loading = false,
+  error = null,
+  emptyMessage = "",
+  ...p
+}) {
   const [open, setOpen] = useState(false);
+  const showList =
+    open && (loading || error || options.length > 0 || emptyMessage);
   return (
     <div className="relative">
       <Field
@@ -127,32 +113,49 @@ function Suggest({ options, onPick, onFocus, onBlur, ...p }) {
         autoComplete="off"
         onFocus={(e) => {
           setOpen(true);
-          onFocus?.(e);
+          p.onFocus?.(e);
         }}
         onBlur={(e) => {
           setOpen(false);
-          onBlur?.(e);
+          p.onBlur?.(e);
         }}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         onInput={() => setOpen(true)}
       />
-      {open && options.length > 0 && (
+      {showList && (
         <ul className="absolute inset-x-0 z-20 mt-1 max-h-60 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg">
-          {options.map((o) => (
-            <li key={o.id}>
-              <button
-                type="button"
-                className="flex w-full cursor-pointer justify-between gap-3 px-3 py-2.5 text-start text-slate-800 hover:bg-[#466bb0]/10"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onPick(o);
-                  setOpen(false);
-                }}>
-                <span>{o.label}</span>
-                <span className="text-slate-500">{o.hint}</span>
-              </button>
+          {loading && (
+            <li className="px-3 py-2.5 text-sm text-slate-500">
+              جارٍ البحث…
             </li>
-          ))}
+          )}
+          {!loading && error && (
+            <li className="px-3 py-2.5 text-sm text-red-600">
+              تعذر جلب الاقتراحات
+            </li>
+          )}
+          {!loading && !error && options.length === 0 && emptyMessage && (
+            <li className="px-3 py-2.5 text-sm text-slate-500">
+              {emptyMessage}
+            </li>
+          )}
+          {!loading &&
+            !error &&
+            options.map((o) => (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  className="flex w-full cursor-pointer justify-between gap-3 px-3 py-2.5 text-start text-slate-800 hover:bg-[#466bb0]/10"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onPick(o);
+                    setOpen(false);
+                  }}>
+                  <span>{o.label}</span>
+                  <span className="text-slate-500">{o.hint}</span>
+                </button>
+              </li>
+            ))}
         </ul>
       )}
     </div>
@@ -184,6 +187,105 @@ function useCustomers(userId, text) {
   return [...unique.values()];
 }
 
+// أقتراح الأصناف المباعة سابقاً من القاعدة (بحث جزئي بدون تكرار)
+function useItemSuggestions(userId, text) {
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(text.trim()), 250);
+    return () => clearTimeout(t);
+  }, [text]);
+  const query = useQuery({
+    queryKey: queryKeys.itemSuggestions(userId, term),
+    queryFn: () => suggestItems(term),
+    enabled: term.length >= 1,
+    staleTime: 300000,
+    retry: false,
+  });
+  const options = (query.data ?? []).map((item) => {
+    const price = milliToInput(item.unit_price_fils);
+    const cost =
+      item.unit_cost_fils == null ? "" : milliToInput(item.unit_cost_fils);
+    const hint = [
+      price ? `بيع ${price}` : "",
+      cost ? `تكلفة ${cost}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      id: `${item.description}::${item.unit_price_fils}::${item.unit_cost_fils}`,
+      description: item.description,
+      price,
+      cost,
+      label: item.description,
+      hint,
+    };
+  });
+  return {
+    options,
+    loading: query.isFetching,
+    error: query.error,
+    showEmpty:
+      term.length >= 1 && query.isSuccess && !query.isFetching && !options.length,
+  };
+}
+
+function ItemRow({ row, userId, canRemove, onChange, onRemove }) {
+  const suggestions = useItemSuggestions(userId, row.description);
+  return (
+    <div className="grid grid-cols-2 items-end gap-3 border-b border-slate-200 pb-4 sm:grid-cols-[3fr_1fr_1fr_1fr_1fr_auto]">
+      <div className="col-span-2 sm:col-span-1">
+        <Suggest
+          label="🔍 الوصف"
+          value={row.description}
+          placeholder="الخدمة أو القطعة"
+          onChange={(e) => onChange({ description: e.target.value })}
+          options={suggestions.options}
+          loading={suggestions.loading}
+          error={suggestions.error}
+          emptyMessage={suggestions.showEmpty ? "لا توجد أصناف سابقة مطابقة" : ""}
+          onPick={(p) =>
+            onChange({ description: p.description, price: p.price, cost: p.cost })
+          }
+        />
+      </div>
+      <Field
+        label="الكمية"
+        inputMode="decimal"
+        value={row.quantity}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => onChange({ quantity: onlyDecimal(e.target.value) })}
+      />
+      <Field
+        label="السعر (د.ك)"
+        inputMode="decimal"
+        value={row.price}
+        placeholder="0.000"
+        onChange={(e) => onChange({ price: onlyDecimal(e.target.value) })}
+      />
+      <Field
+        label="التكلفة (د.ك)"
+        inputMode="decimal"
+        value={row.cost}
+        placeholder="اختياري"
+        onChange={(e) => onChange({ cost: onlyDecimal(e.target.value) })}
+      />
+      <div>
+        <span className="mb-1 block text-sm text-slate-400">الإجمالي</span>
+        <div className="flex h-11 items-center font-bold">
+          {formatFils(row.total ?? 0)}
+        </div>
+      </div>
+      <button
+        type="button"
+        className="h-11 cursor-pointer rounded-xl px-4 text-red-500 hover:bg-red-500/10 disabled:opacity-30"
+        disabled={!canRemove}
+        onClick={onRemove}>
+        حذف
+      </button>
+    </div>
+  );
+}
+
 function Editor({ userId, old, tax }) {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -200,16 +302,17 @@ function Editor({ userId, old, tax }) {
         description: i.description,
         quantity: String(i.quantity),
         price: milliToInput(i.unit_price_fils),
+        cost: i.unit_cost_fils == null ? "" : milliToInput(i.unit_cost_fils),
       })) ?? [emptyItem()],
   );
-  const [products] = useState(() => loadProducts(userId));
   const [typing, setTyping] = useState("");
   const customers = useCustomers(userId, typing);
 
   const rows = items.map((i) => {
     const q = parseDecimalMilli(i.quantity);
     const p = parseDecimalMilli(i.price);
-    return { ...i, q, p, total: lineTotalFils(q, p) };
+    const c = parseDecimalMilli(i.cost);
+    return { ...i, q, p, c, total: lineTotalFils(q, p) };
   });
   const subtotal = rows.reduce((s, r) => s + (r.total ?? 0), 0);
   const taxMilli = parseDecimalMilli(f.tax);
@@ -219,9 +322,12 @@ function Editor({ userId, old, tax }) {
     mutationFn: saveInvoice,
     onSuccess: (data, sent) => {
       toast.success(sent.invoiceId ? "تم تعديل الفاتورة" : "تم إضافة الفاتورة");
-      rememberProducts(userId, sent.items);
+      if (data.costWarning)
+        toast.warning(data.costWarning, { autoClose: 8000 });
       client.invalidateQueries({ queryKey: ["invoices", userId] });
       client.invalidateQueries({ queryKey: ["customer", userId] });
+      client.invalidateQueries({ queryKey: ["item-suggestions", userId] });
+      client.invalidateQueries({ queryKey: ["profit-report", userId] });
       client.invalidateQueries({
         queryKey: queryKeys.invoice(userId, String(data.id)),
       });
@@ -244,12 +350,6 @@ function Editor({ userId, old, tax }) {
       .map((c) => ({ ...c, label: c.name, hint: c.phone }));
   const pickCustomer = (c) =>
     setF((now) => ({ ...now, name: c.name, phone: c.phone }));
-
-  const productOptions = (text) =>
-    products
-      .filter((p) => p.name.toLowerCase().includes(text.trim().toLowerCase()))
-      .slice(0, 8)
-      .map((p) => ({ ...p, id: p.name, label: p.name, hint: p.price }));
 
   async function autofill() {
     const phone = f.phone.trim();
@@ -285,6 +385,8 @@ function Editor({ userId, old, tax }) {
       if (!hasLetter(r.description)) add(`الوصف${n}`, `اكتب الوصف${n}`);
       if (!(r.q > 0)) add(`الكمية${n}`, `الكمية لازم أكبر من صفر${n}`);
       if (!r.price.trim() || r.p === null) add(`السعر${n}`, `اكتب السعر${n}`);
+      if (r.cost.trim() && (r.c === null || r.c > 1000000000000))
+        add(`التكلفة${n}`, `التكلفة اختيارية بـ 3 خانات عشرية${n}`);
     });
 
     if (!f.tax.trim() || taxMilli === null || taxMilli > 100000)
@@ -319,6 +421,7 @@ function Editor({ userId, old, tax }) {
         description: r.description,
         quantity: milliToInput(r.q),
         unit_price_fils: r.p,
+        unit_cost_fils: r.cost.trim() ? r.c : null,
       })),
     });
   }
@@ -372,59 +475,16 @@ function Editor({ userId, old, tax }) {
       <Section title="الأصناف">
         <div className="space-y-4">
           {rows.map((r) => (
-            <div
+            <ItemRow
               key={r.key}
-              className="grid grid-cols-2 items-end gap-3 border-b border-slate-200 pb-4 sm:grid-cols-[3fr_1fr_1fr_1fr_auto]">
-              <div className="col-span-2 sm:col-span-1">
-                <Suggest
-                  label="🔍 الوصف"
-                  value={r.description}
-                  placeholder="الخدمة أو القطعة"
-                  onChange={(e) =>
-                    setItem(r.key, { description: e.target.value })
-                  }
-                  options={productOptions(r.description)}
-                  onPick={(p) =>
-                    setItem(r.key, { description: p.name, price: p.price })
-                  }
-                />
-              </div>
-              <Field
-                label="الكمية"
-                inputMode="decimal"
-                value={r.quantity}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) =>
-                  setItem(r.key, {
-                    quantity: onlyDecimal(e.target.value),
-                  })
-                }
-              />
-              <Field
-                label="السعر (د.ك)"
-                inputMode="decimal"
-                value={r.price}
-                placeholder="0.000"
-                onChange={(e) =>
-                  setItem(r.key, { price: onlyDecimal(e.target.value) })
-                }
-              />
-              <div>
-                <span className="mb-1 block text-sm text-slate-400">
-                  الإجمالي
-                </span>
-                <div className="flex h-11 items-center font-bold">
-                  {formatFils(r.total ?? 0)}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="h-11 cursor-pointer rounded-xl px-4 text-red-500 hover:bg-red-500/10 disabled:opacity-30"
-                disabled={items.length === 1}
-                onClick={() => setItems(items.filter((i) => i.key !== r.key))}>
-                حذف
-              </button>
-            </div>
+              row={r}
+              userId={userId}
+              canRemove={items.length > 1}
+              onChange={(patch) => setItem(r.key, patch)}
+              onRemove={() =>
+                setItems((all) => all.filter((i) => i.key !== r.key))
+              }
+            />
           ))}
         </div>
         <button

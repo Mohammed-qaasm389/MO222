@@ -15,7 +15,11 @@ export function formatFils(fils) {
 }
 
 export function parseDecimalMilli(input, scale = 3) {
-  const raw = String(input ?? '').trim().replace(/,/g, '.')
+  const raw = String(input ?? '')
+    .trim()
+    .replace(/,/g, '.')
+    .replace(/^\./, '0.')
+    .replace(/\.$/, '')
   if (!raw || !/^\d+(\.\d+)?$/.test(raw)) return null
   const [whole, fraction = ''] = raw.split('.')
   if (fraction.length > scale) return null
@@ -41,6 +45,16 @@ export function lineTotalFils(quantityMilli, unitPriceFils) {
   return Math.floor((numerator + 500) / 1000)
 }
 
+export function lineCostFils(quantityMilli, unitCostFils) {
+  if (unitCostFils == null || unitCostFils === '') return null
+  const cost = Number(unitCostFils)
+  if (!Number.isSafeInteger(quantityMilli) || !Number.isSafeInteger(cost)) return null
+  if (quantityMilli <= 0 || cost < 0) return null
+  const numerator = quantityMilli * cost
+  if (!Number.isSafeInteger(numerator)) return null
+  return Math.floor((numerator + 500) / 1000)
+}
+
 export function taxAmountFils(subtotalFils, taxMilli) {
   if (!Number.isSafeInteger(subtotalFils) || !Number.isSafeInteger(taxMilli)) return null
   if (subtotalFils < 0 || taxMilli < 0) return null
@@ -54,6 +68,17 @@ export function todayInputValue() {
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
   return `${now.getFullYear()}-${month}-${day}`
+}
+
+export function monthBounds(date = new Date()) {
+  const year = date.getFullYear()
+  const month = date.getMonth()
+  const pad = (n) => String(n).padStart(2, '0')
+  const lastDay = new Date(year, month + 1, 0).getDate()
+  return {
+    from: `${year}-${pad(month + 1)}-01`,
+    to: `${year}-${pad(month + 1)}-${pad(lastDay)}`,
+  }
 }
 
 export function formatDate(value) {

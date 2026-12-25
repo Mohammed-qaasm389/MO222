@@ -1,105 +1,23 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ShareButtons, { isMobile } from "../components/ShareButtons";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import { exportInvoiceExcel } from "../lib/exportExcel";
 import { getInvoice } from "../services/invoiceService";
 import { getSettings } from "../services/settingsService";
 import { queryKeys } from "../lib/queryKeys";
 import { formatDate, formatFils } from "../lib/money";
+import { inWords } from "../lib/arabicWords";
+import ShopPrintHeader from "../components/ShopPrintHeader";
 import { ErrorBox, Loading } from "../ui";
 
-// عدّل الاسم والعنوان الإنجليزي هنا
-const EN_NAME = "Al-Jameel Company";
-const EN_ADDRESS = ["Shuwaikh Industrial, Block 1 ,Street 12"];
-
 const amount = (fils) => formatFils(fils).replace(" د.ك", "");
-
-const ONES = [
-  "",
-  "واحد",
-  "اثنان",
-  "ثلاثة",
-  "أربعة",
-  "خمسة",
-  "ستة",
-  "سبعة",
-  "ثمانية",
-  "تسعة",
-  "عشرة",
-  "أحد عشر",
-  "اثنا عشر",
-  "ثلاثة عشر",
-  "أربعة عشر",
-  "خمسة عشر",
-  "ستة عشر",
-  "سبعة عشر",
-  "ثمانية عشر",
-  "تسعة عشر",
-];
-const TENS = [
-  "",
-  "",
-  "عشرون",
-  "ثلاثون",
-  "أربعون",
-  "خمسون",
-  "ستون",
-  "سبعون",
-  "ثمانون",
-  "تسعون",
-];
-const HUNDREDS = [
-  "",
-  "مئة",
-  "مئتان",
-  "ثلاثمئة",
-  "أربعمئة",
-  "خمسمئة",
-  "ستمئة",
-  "سبعمئة",
-  "ثمانمئة",
-  "تسعمئة",
-];
-
-function words(n) {
-  const parts = [];
-  const group = (value, one, two, few) => {
-    if (!value) return;
-    if (value === 1) parts.push(one);
-    else if (value === 2) parts.push(two);
-    else
-      parts.push(
-        `${words(value)} ${value % 100 >= 3 && value % 100 <= 10 ? few : one}`,
-      );
-  };
-  group(Math.floor(n / 1000000), "مليون", "مليونان", "ملايين");
-  group(Math.floor(n / 1000) % 1000, "ألف", "ألفان", "آلاف");
-  const rest = n % 1000;
-  if (rest >= 100) parts.push(HUNDREDS[Math.floor(rest / 100)]);
-  const t = rest % 100;
-  if (t && t < 20) parts.push(ONES[t]);
-  if (t >= 20)
-    parts.push(
-      [ONES[t % 10], TENS[Math.floor(t / 10)]].filter(Boolean).join(" و "),
-    );
-  return parts.join(" و ");
-}
-
-function inWords(fils) {
-  const dinar = Math.floor(fils / 1000);
-  const rest = fils % 1000;
-  const text = [
-    dinar && `${words(dinar)} دينار كويتي`,
-    rest && `${words(rest)} فلس`,
-  ]
-    .filter(Boolean)
-    .join(" و ");
-  return text || "صفر دينار كويتي";
-}
 
 export default function InvoiceView({ userId }) {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
+  const [exporting, setExporting] = useState(false);
   const articleRef = useRef(null);
   const invoice = useQuery({
     queryKey: queryKeys.invoice(userId, id),
@@ -144,14 +62,33 @@ export default function InvoiceView({ userId }) {
   );
   const box = "rounded-lg border border-black p-3";
 
+  async function downloadExcel() {
+    setExporting(true);
+    try {
+      exportInvoiceExcel(i);
+      toast.success("تم تصدير ملف Excel");
+    } catch (err) {
+      toast.error(err.message || "تعذر تصدير ملف Excel");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <>
       <div className="no-print mb-3 flex flex-wrap gap-2">
         {!isMobile && (
           <button className="btn" onClick={() => window.print()}>
-            طباعة
+            طباعة / حفظ PDF
           </button>
         )}
+        <button
+          type="button"
+          className="btn-2"
+          disabled={exporting}
+          onClick={downloadExcel}>
+          {exporting ? "جارٍ التصدير…" : "تصدير Excel"}
+        </button>
         <ShareButtons
           targetRef={articleRef}
           invoice={i}
@@ -165,28 +102,7 @@ export default function InvoiceView({ userId }) {
       <article
         ref={articleRef}
         className="bg-white p-6 text-sm text-black print:p-0">
-        <header className="grid grid-cols-3 items-start gap-3 font-bold">
-          <div className="space-y-6">
-            <h1 className="text-lg">{s.shop_name}</h1>
-            <p>هاتف المحل : {s.shop_phone}</p>
-          </div>
-          <div className="flex justify-center">
-            {s.logo_url && (
-              <img
-                src={s.logo_url}
-                alt="شعار المحل"
-                className="h-24 object-contain"
-              />
-            )}
-          </div>
-          <div dir="ltr" className="text-left">
-            <p className="mb-4 text-lg">{EN_NAME}</p>
-            {EN_ADDRESS.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-            <p>Phone: {s.shop_phone}</p>
-          </div>
-        </header>
+        <ShopPrintHeader settings={s} />
 
         <div className={`${box} mt-6 flex justify-between text-base font-bold`}>
           <span>فاتورة مبيعات</span>

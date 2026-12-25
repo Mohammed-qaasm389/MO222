@@ -7,6 +7,8 @@ import {
 } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
+
+import { exportInvoicesExcel } from "../lib/exportExcel";
 import {
   deleteInvoice,
   listInvoices,
@@ -43,18 +45,34 @@ export default function Invoices({ userId }) {
       toast.success("تم حذف الفاتورة");
       client.removeQueries({ queryKey: queryKeys.invoice(userId, String(id)) });
       client.invalidateQueries({ queryKey: ["customer", userId] });
+      client.invalidateQueries({ queryKey: ["item-suggestions", userId] });
+      client.invalidateQueries({ queryKey: ["profit-report", userId] });
       setPage(1);
       return client.invalidateQueries({ queryKey: ["invoices", userId] });
     },
   });
+  const exportExcel = useMutation({
+    mutationFn: () => exportInvoicesExcel({ search }),
+    onSuccess: () => toast.success("تم تصدير ملف Excel"),
+    onError: (err) => toast.error(err.message || "تعذر تصدير ملف Excel"),
+  });
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">الفواتير</h1>
-        <Link className="btn shrink-0" to="/new">
-          + فاتورة جديدة
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn-2"
+            disabled={exportExcel.isPending}
+            onClick={() => exportExcel.mutate()}>
+            {exportExcel.isPending ? "جارٍ التصدير…" : "تصدير Excel"}
+          </button>
+          <Link className="btn shrink-0" to="/new">
+            + فاتورة جديدة
+          </Link>
+        </div>
       </div>
       <input
         type="search"

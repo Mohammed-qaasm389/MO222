@@ -15,6 +15,8 @@ import {
   X,
   FileText,
   PlusCircle,
+  Receipt,
+  BarChart3,
   Settings as SettingsIcon,
   LogOut,
 } from "lucide-react";
@@ -31,6 +33,10 @@ import Login from "./pages/Login";
 import Invoices from "./pages/Invoices";
 import InvoiceForm from "./pages/InvoiceForm";
 import InvoiceView from "./pages/InvoiceView";
+import Expenses from "./pages/Expenses";
+import ExpenseForm from "./pages/ExpenseForm";
+import ExpensePrint from "./pages/ExpensePrint";
+import ProfitReport from "./pages/ProfitReport";
 import Settings from "./pages/Settings";
 
 export default function App() {
@@ -129,6 +135,16 @@ function Content() {
       to: "/new",
       label: "فاتورة جديدة",
       icon: PlusCircle,
+    },
+    {
+      to: "/expenses",
+      label: "المصروفات",
+      icon: Receipt,
+    },
+    {
+      to: "/report",
+      label: "تقرير الأرباح",
+      icon: BarChart3,
     },
     {
       to: "/settings",
@@ -426,6 +442,25 @@ function Content() {
         />
 
         <Route path="/invoice/:id" element={<InvoiceView userId={userId} />} />
+
+        <Route path="/expenses" element={<Expenses userId={userId} />} />
+
+        <Route
+          path="/expenses/new"
+          element={<ExpenseForm key="new" userId={userId} />}
+        />
+
+        <Route
+          path="/expenses/edit/:id"
+          element={<ExpenseForm key="edit" userId={userId} />}
+        />
+
+        <Route
+          path="/expenses/print/:id"
+          element={<ExpensePrint userId={userId} />}
+        />
+
+        <Route path="/report" element={<ProfitReport userId={userId} />} />
 
         <Route path="/settings" element={<Settings userId={userId} />} />
 

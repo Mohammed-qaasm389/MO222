@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:money": "node scripts/money-check.mjs"
+    "check:money": "node scripts/money-check.mjs",
+    "check:xlsx": "node scripts/xlsx-check.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",

@@ -435,13 +435,47 @@ td {
     margin: 14mm;
   }
 
+  html,
   body {
+    direction: rtl;
     background: #fff;
     color: #000;
   }
 
   .no-print {
     display: none !important;
+  }
+
+  /* تكرار رأس الجدول في كل صفحة A4 ومنع تقسيم الصفوف */
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  tr,
+  .break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #report-print {
+    background: #fff;
+    color: #000;
+  }
+
+  #report-print .card {
+    border: 1px solid #999;
+    box-shadow: none;
+  }
+
+  #report-print table th {
+    background: #e5e7eb !important;
+    color: #000 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }
 

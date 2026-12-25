@@ -5,5 +5,17 @@ export const queryKeys = {
   invoice: (userId, invoiceId) => ['invoice', userId, invoiceId],
   nextNumber: (userId) => ['next-number', userId],
   customer: (userId, phone) => ['customer', userId, phone],
+  itemSuggestions: (userId, term) => ['item-suggestions', userId, term],
+  expenses: (userId, page, search, from, to, category) => [
+    'expenses',
+    userId,
+    page,
+    search,
+    from,
+    to,
+    category,
+  ],
+  expense: (userId, expenseId) => ['expense', userId, expenseId],
+  profitReport: (userId, from, to) => ['profit-report', userId, from, to],
   localBackup: ['local-backup'],
 }
